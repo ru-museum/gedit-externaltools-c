@@ -1,0 +1,9 @@
+[Plugin]
+Module=externaltools-c
+Loader=C
+IAge=3
+Name=External Tools (C)
+Description=Execute external commands and shell scripts (C port)
+Authors=Your Name
+Copyright=Copyright © 2026
+
