@@ -20,6 +20,8 @@ gedit v51.1
                         ├── externaltools-c.plugin
                         └── libexternaltools-c.so
 ~~~
-2. Menu（☰） ⇨ Tools ⇨ 外部ツールの管理  
-3. 「外部ツールの管理」でツールを追加設定し、ショートカット・キーを紐付けます。  
+2. Menu（☰） ⇨ 設定（Preferences） ⇨ Plugins  
+[レ] **External Tools(C)**
+3. Menu（☰） ⇨ Tools ⇨ 外部ツールの管理  
+- 「外部ツールの管理」でツールを追加設定し、ショートカット・キーを紐付けます。  
 
