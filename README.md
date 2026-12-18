@@ -1,0 +1,1 @@
+# gedit-externaltools-c
