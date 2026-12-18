@@ -10,7 +10,7 @@ External Tools written in C for gedit (v51 later)
 - 以前のバージョンでの確認は行っていません。
 
 # 作業環境
-Debian 7.3.8-1 (2026-12-06) x86_64 GNU/Linux(sid)  
+Debian 7.3.9-1 (2026-12-14) x86_64 GNU/Linux(sid)  
 gedit v51.1
 
 # 使用手順
