@@ -1,5 +1,5 @@
 # gedit-externaltools-c
-External Tools written in C for gedit (v51 later)
+ExternalTools-Plugin written in C for gedit (v51 later)
 
 # 概要
 - これは **Python** 依存を除くという最新バージョンの方針により外された **External Tools** を **AI** を用いて **C 言語**により試作したものです。
@@ -14,11 +14,11 @@ Debian 7.3.9-1 (2026-12-14) x86_64 GNU/Linux(sid)
 gedit v51.1
 
 # 使用手順
-1. プラグインファイル`externaltools-c.plugin`と`libexternaltools-c.so`を配置します：
+1. プラグインファイル`exttools.plugin`と`libexttools.so`を配置します：
 ~~~
 /.local/share/gedit/plugins/
-                        ├── externaltools-c.plugin
-                        └── libexternaltools-c.so
+                        ├── exttools.plugin
+                        └── libexttools.so
 ~~~
 2. Menu（☰） ⇨ 設定（Preferences） ⇨ Plugins  
 [レ] **External Tools(C)**
