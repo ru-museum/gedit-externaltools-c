@@ -1,0 +1,7 @@
+[Plugin]
+Module=exttools
+IAge=3
+Name=C External Tools(C4)
+Description=Manage and run external scripts from menu
+Authors=Custom
+
