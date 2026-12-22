@@ -245,7 +245,7 @@ gedit_app_activatable_iface_init (GeditAppActivatableInterface *iface)
  * ========================================================================= */
 typedef struct {
     GtkListBox *list_box;
-    GtkTextBuffer *buffer;
+		GtkSourceBuffer *buffer;				 /* シンタックスハイライト: GtkTextBuffer * から変更 */
     GtkEntry *name_entry;
     GtkEntry *shortcut_entry;
     GtkComboBoxText *save_combo;
@@ -253,10 +253,10 @@ typedef struct {
     GtkComboBoxText *output_combo;
     GtkComboBoxText *app_combo;
     GtkEntry *lang_entry;
-    GtkListBox *lang_list_box;     /* 追加：言語選択リスト */
-    GtkToggleButton *all_langs_chk; /* 追加：All languages チェック */
-    gboolean updating_langs;        /* 追加：再帰更新防止フラグ */
-		gchar *current_name; /* 選択中の元のツール名 */
+    GtkListBox *lang_list_box;     	 /* 言語選択リスト */
+    GtkToggleButton *all_langs_chk;  /* All languages チェック */
+    gboolean updating_langs;         /* 再帰更新防止フラグ */
+		gchar *current_name;             /* 選択中の元のツール名 */
 } ManagerWidgets;
 
 
@@ -373,7 +373,6 @@ manager_widgets_free (gpointer data)
     g_free (mw);
 }
 
-
 static void
 reload_list (ManagerWidgets *mw)
 {
@@ -402,6 +401,50 @@ reload_list (ManagerWidgets *mw)
 		gtk_widget_show_all (GTK_WIDGET (mw->list_box));
 }
 
+
+static void
+update_editor_highlight (ManagerWidgets *mw, const gchar *filename)
+{
+    GtkTextIter start, end;
+    gtk_text_buffer_get_bounds (GTK_TEXT_BUFFER (mw->buffer), &start, &end);
+    g_autofree gchar *text = gtk_text_buffer_get_text (GTK_TEXT_BUFFER (mw->buffer), &start, &end, FALSE);
+
+    /* 先頭行（シバン）を抽出 */
+    g_autofree gchar *first_line = NULL;
+    const gchar *nl = strchr (text, '\n');
+    if (nl != NULL) {
+        first_line = g_strndup (text, nl - text);
+    } else {
+        first_line = g_strdup (text);
+    }
+
+    GtkSourceLanguageManager *lm = gtk_source_language_manager_get_default ();
+    GtkSourceLanguage *lang = NULL;
+
+    /* シバン判定（python / perl / ruby / php / node 等） */
+    if (g_str_has_prefix (first_line, "#!")) {
+        if (strstr (first_line, "python"))      lang = gtk_source_language_manager_get_language (lm, "python3");
+        else if (strstr (first_line, "perl"))   lang = gtk_source_language_manager_get_language (lm, "perl");
+        else if (strstr (first_line, "ruby"))   lang = gtk_source_language_manager_get_language (lm, "ruby");
+        else if (strstr (first_line, "node"))   lang = gtk_source_language_manager_get_language (lm, "js");
+        else if (strstr (first_line, "php"))    lang = gtk_source_language_manager_get_language (lm, "php");
+        else                                    lang = gtk_source_language_manager_get_language (lm, "sh");
+    }
+
+    /* シバンで決まらなければファイル名拡張子から推測 */
+    if (lang == NULL && filename != NULL && *filename != '\0') {
+        lang = gtk_source_language_manager_guess_language (lm, filename, NULL);
+    }
+
+    /* それでも不明ならデフォルトで sh (Bash) を適用 */
+    if (lang == NULL) {
+        lang = gtk_source_language_manager_get_language (lm, "sh");
+    }
+
+    gtk_source_buffer_set_language (mw->buffer, lang);
+}
+
+
 static void
 on_row_selected (GtkListBox *box, GtkListBoxRow *row, gpointer user_data)
 {
@@ -427,9 +470,10 @@ on_row_selected (GtkListBox *box, GtkListBoxRow *row, gpointer user_data)
 	g_autofree gchar *dir = get_tools_dir ();
 	g_autofree gchar *path = g_build_filename (dir, filename, NULL);
 	g_autofree gchar *contents = NULL;
-	if (g_file_get_contents (path, &contents, NULL, NULL)) {
-		gtk_text_buffer_set_text (mw->buffer, contents, -1);
-	}
+  if (g_file_get_contents (path, &contents, NULL, NULL)) {
+      gtk_text_buffer_set_text (GTK_TEXT_BUFFER (mw->buffer), contents, -1);
+      update_editor_highlight (mw, filename);
+  }
 }
 
 static void
@@ -449,8 +493,8 @@ on_save_clicked (GtkButton *btn, gpointer user_data)
     }
 
     GtkTextIter start, end;
-    gtk_text_buffer_get_bounds (mw->buffer, &start, &end);
-    g_autofree gchar *text = gtk_text_buffer_get_text (mw->buffer, &start, &end, FALSE);
+    gtk_text_buffer_get_bounds (GTK_TEXT_BUFFER (mw->buffer), &start, &end);
+    g_autofree gchar *text = gtk_text_buffer_get_text (GTK_TEXT_BUFFER (mw->buffer), &start, &end, FALSE);
 
     g_autofree gchar *path = g_build_filename (dir, filename, NULL);
     g_file_set_contents (path, text, -1, NULL);
@@ -469,7 +513,7 @@ on_save_clicked (GtkButton *btn, gpointer user_data)
     /* 現在の名前を更新 */
     g_free (mw->current_name);
     mw->current_name = g_strdup (filename);
-
+		update_editor_highlight (mw, filename);
     reload_list (mw);
     reload_all_menus ();
 }
@@ -489,7 +533,7 @@ on_delete_clicked (GtkButton *btn, gpointer user_data)
 	gtk_entry_set_text (mw->shortcut_entry, "");
 	gtk_entry_set_text (mw->lang_entry, "");
 	sync_lang_checks_from_entry (mw);
-	gtk_text_buffer_set_text (mw->buffer, "", -1);
+	gtk_text_buffer_set_text (GTK_TEXT_BUFFER (mw->buffer), "", -1);
 	reload_list (mw);
 	reload_all_menus ();
 	g_clear_pointer (&mw->current_name, g_free);
@@ -508,9 +552,50 @@ on_new_clicked (GtkButton *btn, gpointer user_data)
 	gtk_combo_box_set_active_id (GTK_COMBO_BOX (mw->app_combo), "local");
 	gtk_entry_set_text (mw->lang_entry, "c, cpp");
 	sync_lang_checks_from_entry (mw);
-	gtk_text_buffer_set_text (mw->buffer,
+	gtk_text_buffer_set_text (GTK_TEXT_BUFFER (mw->buffer),
 	"#!/bin/bash\ngcc -Wall \"$GEDIT_CURRENT_DOCUMENT_NAME\" -o \"${GEDIT_CURRENT_DOCUMENT_NAME%.*}\" && \"./${GEDIT_CURRENT_DOCUMENT_NAME%.*}\"\n", -1);
+	update_editor_highlight (mw, "compile_c.sh");
 }
+
+
+static gboolean
+on_shortcut_key_press (GtkWidget *widget, GdkEventKey *event, gpointer user_data)
+{
+    /* 修飾キー単体（ShiftやCtrlだけ押した瞬間）は無視 */
+    if (event->is_modifier) {
+        return TRUE;
+    }
+
+    /* Tabキーは通常のフォーカス移動に譲る */
+    if (event->keyval == GDK_KEY_Tab || event->keyval == GDK_KEY_ISO_Left_Tab) {
+        return FALSE;
+    }
+
+    GdkModifierType state = event->state & gtk_accelerator_get_default_mod_mask ();
+
+    /* 修飾キーなしの BackSpace / Delete でショートカットをクリア */
+    if (state == 0 && (event->keyval == GDK_KEY_BackSpace || event->keyval == GDK_KEY_Delete)) {
+        gtk_entry_set_text (GTK_ENTRY (widget), "");
+        return TRUE;
+    }
+
+    /* 有効なアクセラレータキーであれば "<Primary>F5" 形式に変換してセット */
+    if (gtk_accelerator_valid (event->keyval, state)) {
+        g_autofree gchar *accel = gtk_accelerator_name (event->keyval, state);
+        gtk_entry_set_text (GTK_ENTRY (widget), accel);
+    }
+
+    /* 通常の文字入力イベントを止める */
+    return TRUE;
+}
+
+static void
+on_shortcut_clear_clicked (GtkButton *btn, gpointer user_data)
+{
+    ManagerWidgets *mw = (ManagerWidgets *)user_data;
+    gtk_entry_set_text (mw->shortcut_entry, "");
+}
+
 
 static GtkWidget *
 create_manager_widget (void)
@@ -519,6 +604,7 @@ create_manager_widget (void)
 	GtkWidget *hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
 	gtk_widget_set_size_request (hbox, 760, 520);
 	g_object_set (hbox, "margin", 10, NULL);
+
 	/* 左ペイン：ツールリストと追加・削除ボタン */
 	GtkWidget *left_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
 	GtkWidget *scroll_list = gtk_scrolled_window_new (NULL, NULL);
@@ -533,27 +619,84 @@ create_manager_widget (void)
 	gtk_box_pack_start (GTK_BOX (btn_hbox), del_btn, TRUE, TRUE, 0);
 	gtk_box_pack_start (GTK_BOX (left_vbox), scroll_list, TRUE, TRUE, 0);
 	gtk_box_pack_start (GTK_BOX (left_vbox), btn_hbox, FALSE, FALSE, 0);
+
 	/* 右ペイン：名前・ショートカット・エディタ・各種オプション */
 	GtkWidget *right_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
 	GtkWidget *top_grid = gtk_grid_new ();
+
 	gtk_grid_set_column_spacing (GTK_GRID (top_grid), 8);
 	gtk_grid_set_row_spacing (GTK_GRID (top_grid), 4);
+
 	mw->name_entry = GTK_ENTRY (gtk_entry_new ());
 	gtk_entry_set_placeholder_text (mw->name_entry, "script_name.sh");
 	gtk_widget_set_hexpand (GTK_WIDGET (mw->name_entry), TRUE);
-	mw->shortcut_entry = GTK_ENTRY (gtk_entry_new ());
-	gtk_entry_set_placeholder_text (mw->shortcut_entry, "<Control>F5 or <Alt>1");
-	gtk_widget_set_hexpand (GTK_WIDGET (mw->shortcut_entry), TRUE);
-	gtk_grid_attach (GTK_GRID (top_grid), gtk_label_new ("Tool Name:"), 0, 0, 1, 1);
-	gtk_grid_attach (GTK_GRID (top_grid), GTK_WIDGET (mw->name_entry), 1, 0, 1, 1);
-	gtk_grid_attach (GTK_GRID (top_grid), gtk_label_new ("Shortcut:"), 0, 1, 1, 1);
-	gtk_grid_attach (GTK_GRID (top_grid), GTK_WIDGET (mw->shortcut_entry), 1, 1, 1, 1);
-	GtkWidget *scroll_text = gtk_scrolled_window_new (NULL, NULL);
-	gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (scroll_text), GTK_SHADOW_IN);
-	GtkWidget *text_view = gtk_text_view_new ();
-	gtk_text_view_set_monospace (GTK_TEXT_VIEW (text_view), TRUE);
-	mw->buffer = gtk_text_view_get_buffer (GTK_TEXT_VIEW (text_view));
-	gtk_container_add (GTK_CONTAINER (scroll_text), text_view);
+
+  /* Shortcut 入力UI（クリックしてキー入力 + Clearボタン） */
+  GtkWidget *sc_hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_widget_set_hexpand (sc_hbox, TRUE);
+
+  mw->shortcut_entry = GTK_ENTRY (gtk_entry_new ());
+  gtk_entry_set_placeholder_text (mw->shortcut_entry, "Click here and press shortcut keys...");
+  gtk_editable_set_editable (GTK_EDITABLE (mw->shortcut_entry), FALSE);
+  g_signal_connect (mw->shortcut_entry, "key-press-event", G_CALLBACK (on_shortcut_key_press), mw);
+
+  GtkWidget *sc_clear_btn = gtk_button_new_with_label ("Clear");
+  g_signal_connect (sc_clear_btn, "clicked", G_CALLBACK (on_shortcut_clear_clicked), mw);
+
+  gtk_box_pack_start (GTK_BOX (sc_hbox), GTK_WIDGET (mw->shortcut_entry), TRUE, TRUE, 0);
+  gtk_box_pack_start (GTK_BOX (sc_hbox), sc_clear_btn, FALSE, FALSE, 0);
+
+  gtk_grid_attach (GTK_GRID (top_grid), gtk_label_new ("Tool Name:"), 0, 0, 1, 1);
+  gtk_grid_attach (GTK_GRID (top_grid), GTK_WIDGET (mw->name_entry), 1, 0, 1, 1);
+  gtk_grid_attach (GTK_GRID (top_grid), gtk_label_new ("Shortcut:"),  0, 1, 1, 1);
+  gtk_grid_attach (GTK_GRID (top_grid), sc_hbox,                      1, 1, 1, 1);
+
+	/* LABEL: Edit*/
+	GtkWidget *edit_label = gtk_label_new ("Edit:");
+  gtk_widget_set_halign (edit_label, GTK_ALIGN_START);
+
+  GtkWidget *scroll_text = gtk_scrolled_window_new (NULL, NULL);
+  gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (scroll_text), GTK_SHADOW_IN);
+
+  GtkWidget *source_view = gtk_source_view_new ();
+  gtk_text_view_set_monospace (GTK_TEXT_VIEW (source_view), TRUE);
+  gtk_source_view_set_show_line_numbers (GTK_SOURCE_VIEW (source_view), TRUE);
+  gtk_source_view_set_auto_indent (GTK_SOURCE_VIEW (source_view), TRUE);
+  gtk_source_view_set_tab_width (GTK_SOURCE_VIEW (source_view), 4);
+
+  /* 行番号ガターの色と背景色を明確にするカスタムCSS */
+  g_autoptr (GtkCssProvider) css_provider = gtk_css_provider_new ();
+  const gchar *css_data =
+      "textview border.left {"
+      "background-color: #94a3b8;" /* 行番号欄の背景色（淡いブルーグレー） */
+      "}";
+  gtk_css_provider_load_from_data (css_provider, css_data, -1, NULL);
+  gtk_style_context_add_provider (
+      gtk_widget_get_style_context (source_view),
+      GTK_STYLE_PROVIDER (css_provider),
+      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+
+  mw->buffer = GTK_SOURCE_BUFFER (gtk_text_view_get_buffer (GTK_TEXT_VIEW (source_view)));
+  gtk_source_buffer_set_highlight_syntax (mw->buffer, TRUE);
+
+  /**
+   * 安全にカラースキームを適用（ダークテーマ時は oblivion、通常時は tango / classic） 
+   * 組み込みの scheme
+   *   tango:    組み込まれていないので使用不適
+   *   kate:     白背景で行番号が濃いグレー
+   *   oblivion: 黒背景で行番号が明るいグレー 
+   *   cobalt:   ダーク系でくっきり 
+   */
+  GtkSourceStyleSchemeManager *sm = gtk_source_style_scheme_manager_get_default ();
+  GtkSourceStyleScheme *scheme = gtk_source_style_scheme_manager_get_scheme (sm, "oblivion");
+  if (scheme == NULL) {
+      scheme = gtk_source_style_scheme_manager_get_scheme (sm, "classic");
+  }
+  if (scheme != NULL) {
+      gtk_source_buffer_set_style_scheme (mw->buffer, scheme);
+  }
+  gtk_container_add (GTK_CONTAINER (scroll_text), source_view);
+
 	/* 下部オプション設定グリッド (Save / Input / Output / Applicability / Languages) */
 	GtkWidget *opt_grid = gtk_grid_new ();
 	gtk_grid_set_column_spacing (GTK_GRID (opt_grid), 8);
@@ -591,63 +734,62 @@ create_manager_widget (void)
 	gtk_entry_set_placeholder_text (mw->lang_entry, "All languages (e.g. c, cpp, python3)");
 	gtk_widget_set_hexpand (GTK_WIDGET (mw->lang_entry), TRUE);
 
+	/* Languages 選択UI（Entry + ポップオーバー付きボタン） */
+  GtkWidget *lang_hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_widget_set_hexpand (lang_hbox, TRUE);
 
-   /* Languages 選択UI（Entry + ポップオーバー付きボタン） */
-    GtkWidget *lang_hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
-    gtk_widget_set_hexpand (lang_hbox, TRUE);
+  mw->lang_entry = GTK_ENTRY (gtk_entry_new ());
+  gtk_entry_set_placeholder_text (mw->lang_entry, "All languages (empty = all)");
+  gtk_editable_set_editable (GTK_EDITABLE (mw->lang_entry), FALSE); /* 誤入力防止 */
 
-    mw->lang_entry = GTK_ENTRY (gtk_entry_new ());
-    gtk_entry_set_placeholder_text (mw->lang_entry, "All languages (empty = all)");
-    gtk_editable_set_editable (GTK_EDITABLE (mw->lang_entry), FALSE); /* 誤入力防止 */
+  GtkWidget *lang_menu_btn = gtk_menu_button_new ();
+  gtk_button_set_label (GTK_BUTTON (lang_menu_btn), "Select...");
 
-    GtkWidget *lang_menu_btn = gtk_menu_button_new ();
-    gtk_button_set_label (GTK_BUTTON (lang_menu_btn), "Select...");
+  /* ポップオーバーの中身 */
+  GtkWidget *popover = gtk_popover_new (lang_menu_btn);
+  GtkWidget *pop_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
+  g_object_set (pop_vbox, "margin", 8, NULL);
 
-    /* ポップオーバーの中身 */
-    GtkWidget *popover = gtk_popover_new (lang_menu_btn);
-    GtkWidget *pop_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
-    g_object_set (pop_vbox, "margin", 8, NULL);
+  mw->all_langs_chk = GTK_TOGGLE_BUTTON (gtk_check_button_new_with_label ("All languages"));
+  gtk_toggle_button_set_active (mw->all_langs_chk, TRUE);
+  g_signal_connect (mw->all_langs_chk, "toggled", G_CALLBACK (on_all_langs_toggled), mw);
 
-    mw->all_langs_chk = GTK_TOGGLE_BUTTON (gtk_check_button_new_with_label ("All languages"));
-    gtk_toggle_button_set_active (mw->all_langs_chk, TRUE);
-    g_signal_connect (mw->all_langs_chk, "toggled", G_CALLBACK (on_all_langs_toggled), mw);
+  GtkWidget *pop_scroll = gtk_scrolled_window_new (NULL, NULL);
+  gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (pop_scroll), GTK_SHADOW_IN);
+  gtk_widget_set_size_request (pop_scroll, 240, 260);
 
-    GtkWidget *pop_scroll = gtk_scrolled_window_new (NULL, NULL);
-    gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (pop_scroll), GTK_SHADOW_IN);
-    gtk_widget_set_size_request (pop_scroll, 240, 260);
+  mw->lang_list_box = GTK_LIST_BOX (gtk_list_box_new ());
+  gtk_list_box_set_selection_mode (mw->lang_list_box, GTK_SELECTION_NONE);
+  gtk_container_add (GTK_CONTAINER (pop_scroll), GTK_WIDGET (mw->lang_list_box));
 
-    mw->lang_list_box = GTK_LIST_BOX (gtk_list_box_new ());
-    gtk_list_box_set_selection_mode (mw->lang_list_box, GTK_SELECTION_NONE);
-    gtk_container_add (GTK_CONTAINER (pop_scroll), GTK_WIDGET (mw->lang_list_box));
+  /* GtkSourceLanguageManager から全言語を取得してリストに追加 */
+  GtkSourceLanguageManager *lm = gtk_source_language_manager_get_default ();
+  const gchar * const *lang_ids = gtk_source_language_manager_get_language_ids (lm);
+  if (lang_ids != NULL) {
+      for (gint i = 0; lang_ids[i] != NULL; i++) {
+          GtkSourceLanguage *lang = gtk_source_language_manager_get_language (lm, lang_ids[i]);
+          if (lang == NULL || gtk_source_language_get_hidden (lang)) continue;
 
-    /* GtkSourceLanguageManager から全言語を取得してリストに追加 */
-    GtkSourceLanguageManager *lm = gtk_source_language_manager_get_default ();
-    const gchar * const *lang_ids = gtk_source_language_manager_get_language_ids (lm);
-    if (lang_ids != NULL) {
-        for (gint i = 0; lang_ids[i] != NULL; i++) {
-            GtkSourceLanguage *lang = gtk_source_language_manager_get_language (lm, lang_ids[i]);
-            if (lang == NULL || gtk_source_language_get_hidden (lang)) continue;
+          const gchar *name = gtk_source_language_get_name (lang);
+          g_autofree gchar *label_str = g_strdup_printf ("%s (%s)", name, lang_ids[i]);
+          GtkWidget *chk = gtk_check_button_new_with_label (label_str);
+          g_object_set_data_full (G_OBJECT (chk), "lang-id", g_strdup (lang_ids[i]), g_free);
+          g_signal_connect (chk, "toggled", G_CALLBACK (on_lang_item_toggled), mw);
 
-            const gchar *name = gtk_source_language_get_name (lang);
-            g_autofree gchar *label_str = g_strdup_printf ("%s (%s)", name, lang_ids[i]);
-            GtkWidget *chk = gtk_check_button_new_with_label (label_str);
-            g_object_set_data_full (G_OBJECT (chk), "lang-id", g_strdup (lang_ids[i]), g_free);
-            g_signal_connect (chk, "toggled", G_CALLBACK (on_lang_item_toggled), mw);
+          gtk_list_box_insert (mw->lang_list_box, chk, -1);
+      }
+  }
 
-            gtk_list_box_insert (mw->lang_list_box, chk, -1);
-        }
-    }
+  gtk_box_pack_start (GTK_BOX (pop_vbox), GTK_WIDGET (mw->all_langs_chk), FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (pop_vbox), gtk_separator_new (GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (pop_vbox), pop_scroll, TRUE, TRUE, 0);
+  gtk_widget_show_all (pop_vbox);
 
-    gtk_box_pack_start (GTK_BOX (pop_vbox), GTK_WIDGET (mw->all_langs_chk), FALSE, FALSE, 0);
-    gtk_box_pack_start (GTK_BOX (pop_vbox), gtk_separator_new (GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
-    gtk_box_pack_start (GTK_BOX (pop_vbox), pop_scroll, TRUE, TRUE, 0);
-    gtk_widget_show_all (pop_vbox);
+  gtk_container_add (GTK_CONTAINER (popover), pop_vbox);
+  gtk_menu_button_set_popover (GTK_MENU_BUTTON (lang_menu_btn), popover);
 
-    gtk_container_add (GTK_CONTAINER (popover), pop_vbox);
-    gtk_menu_button_set_popover (GTK_MENU_BUTTON (lang_menu_btn), popover);
-
-    gtk_box_pack_start (GTK_BOX (lang_hbox), GTK_WIDGET (mw->lang_entry), TRUE, TRUE, 0);
-    gtk_box_pack_start (GTK_BOX (lang_hbox), lang_menu_btn, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (lang_hbox), GTK_WIDGET (mw->lang_entry), TRUE, TRUE, 0);
+  gtk_box_pack_start (GTK_BOX (lang_hbox), lang_menu_btn, FALSE, FALSE, 0);
 
 	gtk_grid_attach (GTK_GRID (opt_grid), gtk_label_new ("Save:"),          0, 0, 1, 1);
 	gtk_grid_attach (GTK_GRID (opt_grid), GTK_WIDGET (mw->save_combo),     1, 0, 1, 1);
@@ -665,6 +807,7 @@ create_manager_widget (void)
 	GtkWidget *save_btn = gtk_button_new_with_label ("Save Tool");
 	gtk_style_context_add_class (gtk_widget_get_style_context (save_btn), "suggested-action");
 	gtk_box_pack_start (GTK_BOX (right_vbox), top_grid, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (right_vbox), edit_label, FALSE, FALSE, 0); /* ← 追加 */
 	gtk_box_pack_start (GTK_BOX (right_vbox), scroll_text, TRUE, TRUE, 0);
 	gtk_box_pack_start (GTK_BOX (right_vbox), opt_grid, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (right_vbox), save_btn, FALSE, FALSE, 0);
@@ -678,17 +821,17 @@ create_manager_widget (void)
 	reload_list (mw);
 	return hbox;
 }
+
 /* =========================================================================
-• 
-	3. WindowActivatable & Configurable（実行エンジン）
-• ========================================================================= */
+ • 	3. WindowActivatable & Configurable（実行エンジン）
+ • ========================================================================= */
 #define EXT_TOOLS_TYPE_PLUGIN (ext_tools_plugin_get_type ())
 G_DECLARE_FINAL_TYPE (ExtToolsPlugin, ext_tools_plugin, EXT_TOOLS, PLUGIN, GObject)
 struct _ExtToolsPlugin {
   GObject parent_instance;
   GeditWindow *window;
-  GtkWidget *panel_box;     /* 下部パネル全体のコンテナ */
-  GtkWidget *stop_btn;      /* 中止ボタン */
+  GtkWidget *panel_box;      /* 下部パネル全体のコンテナ */
+  GtkWidget *stop_btn;       /* 中止ボタン */
   GtkWidget *output_scroll;
   GtkWidget *output_view;
   GtkTextBuffer *output_buffer;
@@ -702,38 +845,38 @@ G_DEFINE_DYNAMIC_TYPE_EXTENDED (ExtToolsPlugin, ext_tools_plugin, G_TYPE_OBJECT,
 G_IMPLEMENT_INTERFACE_DYNAMIC (GEDIT_TYPE_WINDOW_ACTIVATABLE, gedit_window_activatable_iface_init)
 G_IMPLEMENT_INTERFACE_DYNAMIC (PEAS_GTK_TYPE_CONFIGURABLE, peas_gtk_configurable_iface_init))
 enum { PROP_WIN_0, PROP_WINDOW };
+
 static void
 append_output_text (ExtToolsPlugin *plugin, const gchar *text)
 {
-if (plugin->output_buffer == NULL || text == NULL) return;
-GtkTextIter end;
-gtk_text_buffer_get_end_iter (plugin->output_buffer, &end);
-gtk_text_buffer_insert (plugin->output_buffer, &end, text, -1);
-if (plugin->output_view != NULL) {
-GtkTextMark *insert_mark = gtk_text_buffer_get_insert (plugin->output_buffer);
-gtk_text_buffer_get_end_iter (plugin->output_buffer, &end);
-gtk_text_buffer_move_mark (plugin->output_buffer, insert_mark, &end);
-gtk_text_view_scroll_mark_onscreen (GTK_TEXT_VIEW (plugin->output_view), insert_mark);
+	if (plugin->output_buffer == NULL || text == NULL) return;
+	GtkTextIter end;
+	gtk_text_buffer_get_end_iter (plugin->output_buffer, &end);
+	gtk_text_buffer_insert (plugin->output_buffer, &end, text, -1);
+	if (plugin->output_view != NULL) {
+		GtkTextMark *insert_mark = gtk_text_buffer_get_insert (plugin->output_buffer);
+		gtk_text_buffer_get_end_iter (plugin->output_buffer, &end);
+		gtk_text_buffer_move_mark (plugin->output_buffer, insert_mark, &end);
+		gtk_text_view_scroll_mark_onscreen (GTK_TEXT_VIEW (plugin->output_view), insert_mark);
+	}
 }
-}
+
 /* リアルタイム読み取り用コンテキスト */
 typedef struct {
-ExtToolsPlugin *plugin;
-GString *captured_out;
-gchar *output_mode;
+	ExtToolsPlugin *plugin;
+	GString *captured_out;
+	gchar *output_mode;
 } RunContext;
-
 
 static void
 run_context_free (RunContext *ctx)
 {
-if (!ctx) return;
-g_clear_object (&ctx->plugin);
-if (ctx->captured_out) g_string_free (ctx->captured_out, TRUE);
-g_free (ctx->output_mode);
-g_free (ctx);
+	if (!ctx) return;
+	g_clear_object (&ctx->plugin);
+	if (ctx->captured_out) g_string_free (ctx->captured_out, TRUE);
+	g_free (ctx->output_mode);
+	g_free (ctx);
 }
-
 
 static void
 read_stream_line_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
@@ -814,8 +957,6 @@ on_proc_wait_finished (GObject *source_object, GAsyncResult *res, gpointer user_
     g_object_unref (plugin);
 }
 
-
-
 static gboolean
 check_applicability_and_lang (GeditDocument *doc, ToolConfig *cfg, gchar **reason_out)
 {
@@ -835,6 +976,7 @@ check_applicability_and_lang (GeditDocument *doc, ToolConfig *cfg, gchar **reaso
 		*reason_out = g_strdup ("Skipped: Tool applies to remote files only.\n");
 		return FALSE;
 	}
+
 	/* 2. Languages チェック */
 	if (cfg->languages != NULL && *cfg->languages != '\0') {
 		GtkSourceLanguage *lang = doc ? gtk_source_buffer_get_language (GTK_SOURCE_BUFFER (doc)) : NULL;
@@ -855,8 +997,6 @@ check_applicability_and_lang (GeditDocument *doc, ToolConfig *cfg, gchar **reaso
 	}
 	return TRUE;
 }
-
-
 
 static void
 run_tool_action_cb (GSimpleAction *action, GVariant *parameter, gpointer user_data)
@@ -885,7 +1025,6 @@ run_tool_action_cb (GSimpleAction *action, GVariant *parameter, gpointer user_da
   } else if (g_strcmp0 (cfg->save_mode, "all") == 0) {
       g_action_group_activate_action (G_ACTION_GROUP (plugin->window), "save-all", NULL);
   }
-
 
   /* パネル初期化（output-panel モード時） */
   if (g_strcmp0 (cfg->output_mode, "output-panel") == 0) {
@@ -1016,23 +1155,22 @@ run_tool_action_cb (GSimpleAction *action, GVariant *parameter, gpointer user_da
 
 }
 
-
 static void
 manage_tools_action_cb (GSimpleAction *action, GVariant *parameter, gpointer user_data)
 {
-ExtToolsPlugin *plugin = EXT_TOOLS_PLUGIN (user_data);
-GtkWidget *dialog = gtk_dialog_new_with_buttons (
-"Manage External Tools",
-GTK_WINDOW (plugin->window),
-GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-"_Close", GTK_RESPONSE_CLOSE,
-NULL);
-GtkWidget *content = gtk_dialog_get_content_area (GTK_DIALOG (dialog));
-GtkWidget *manager_ui = create_manager_widget ();
-gtk_container_add (GTK_CONTAINER (content), manager_ui);
-gtk_widget_show_all (dialog);
-gtk_dialog_run (GTK_DIALOG (dialog));
-gtk_widget_destroy (dialog);
+	ExtToolsPlugin *plugin = EXT_TOOLS_PLUGIN (user_data);
+	GtkWidget *dialog = gtk_dialog_new_with_buttons (
+	"Manage External Tools",
+	GTK_WINDOW (plugin->window),
+	GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+	"_Close", GTK_RESPONSE_CLOSE,
+	NULL);
+	GtkWidget *content = gtk_dialog_get_content_area (GTK_DIALOG (dialog));
+	GtkWidget *manager_ui = create_manager_widget ();
+	gtk_container_add (GTK_CONTAINER (content), manager_ui);
+	gtk_widget_show_all (dialog);
+	gtk_dialog_run (GTK_DIALOG (dialog));
+	gtk_widget_destroy (dialog);
 }
 
 static GtkWidget *
@@ -1047,7 +1185,6 @@ peas_gtk_configurable_iface_init (PeasGtkConfigurableInterface *iface)
 	iface->create_configure_widget = ext_tools_plugin_create_configure_widget;
 }
 
-
 static void
 on_stop_clicked (GtkButton *btn, gpointer user_data)
 {
@@ -1058,7 +1195,6 @@ on_stop_clicked (GtkButton *btn, gpointer user_data)
         gtk_widget_set_sensitive (plugin->stop_btn, FALSE);
     }
 }
-
 
 static void
 ext_tools_plugin_activate (GeditWindowActivatable *activatable)
@@ -1139,19 +1275,18 @@ ext_tools_plugin_deactivate (GeditWindowActivatable *activatable)
     }
 }
 
-
-
 static void
 ext_tools_plugin_set_property (GObject *object, guint prop_id, const GValue *value, GParamSpec *pspec)
 {
-ExtToolsPlugin *plugin = EXT_TOOLS_PLUGIN (object);
-if (prop_id == PROP_WINDOW) plugin->window = GEDIT_WINDOW (g_value_dup_object (value));
+	ExtToolsPlugin *plugin = EXT_TOOLS_PLUGIN (object);
+	if (prop_id == PROP_WINDOW) plugin->window = GEDIT_WINDOW (g_value_dup_object (value));
 }
+
 static void
 ext_tools_plugin_get_property (GObject *object, guint prop_id, GValue *value, GParamSpec *pspec)
 {
-ExtToolsPlugin *plugin = EXT_TOOLS_PLUGIN (object);
-if (prop_id == PROP_WINDOW) g_value_set_object (value, plugin->window);
+	ExtToolsPlugin *plugin = EXT_TOOLS_PLUGIN (object);
+	if (prop_id == PROP_WINDOW) g_value_set_object (value, plugin->window);
 }
 
 static void
@@ -1167,34 +1302,34 @@ ext_tools_plugin_dispose (GObject *object)
 static void
 ext_tools_plugin_class_init (ExtToolsPluginClass *klass)
 {
-GObjectClass *object_class = G_OBJECT_CLASS (klass);
-object_class->dispose = ext_tools_plugin_dispose;
-object_class->set_property = ext_tools_plugin_set_property;
-object_class->get_property = ext_tools_plugin_get_property;
-g_object_class_override_property (object_class, PROP_WINDOW, "window");
+	GObjectClass *object_class = G_OBJECT_CLASS (klass);
+	object_class->dispose = ext_tools_plugin_dispose;
+	object_class->set_property = ext_tools_plugin_set_property;
+	object_class->get_property = ext_tools_plugin_get_property;
+	g_object_class_override_property (object_class, PROP_WINDOW, "window");
 }
 static void ext_tools_plugin_class_finalize (ExtToolsPluginClass *klass) {}
 static void ext_tools_plugin_init (ExtToolsPlugin *plugin) {}
 static void
 gedit_window_activatable_iface_init (GeditWindowActivatableInterface *iface)
 {
-iface->activate = ext_tools_plugin_activate;
-iface->deactivate = ext_tools_plugin_deactivate;
+	iface->activate = ext_tools_plugin_activate;
+	iface->deactivate = ext_tools_plugin_deactivate;
 }
+
 /* =========================================================================
-• 
-	4. プラグイン登録エントリポイント
-• ========================================================================= */
+ • 	4. プラグイン登録エントリポイント
+ • ========================================================================= */
 G_MODULE_EXPORT void
 peas_register_types (PeasObjectModule *module)
 {
-ext_tools_app_plugin_register_type (G_TYPE_MODULE (module));
-ext_tools_plugin_register_type (G_TYPE_MODULE (module));peas_object_module_register_extension_type (module,
-GEDIT_TYPE_APP_ACTIVATABLE, EXT_TOOLS_TYPE_APP_PLUGIN);
-peas_object_module_register_extension_type (module,
-GEDIT_TYPE_WINDOW_ACTIVATABLE, EXT_TOOLS_TYPE_PLUGIN);
-peas_object_module_register_extension_type (module,
-PEAS_GTK_TYPE_CONFIGURABLE, EXT_TOOLS_TYPE_PLUGIN);
+	ext_tools_app_plugin_register_type (G_TYPE_MODULE (module));
+	ext_tools_plugin_register_type (G_TYPE_MODULE (module));peas_object_module_register_extension_type (module,
+	GEDIT_TYPE_APP_ACTIVATABLE, EXT_TOOLS_TYPE_APP_PLUGIN);
+	peas_object_module_register_extension_type (module,
+	GEDIT_TYPE_WINDOW_ACTIVATABLE, EXT_TOOLS_TYPE_PLUGIN);
+	peas_object_module_register_extension_type (module,
+	PEAS_GTK_TYPE_CONFIGURABLE, EXT_TOOLS_TYPE_PLUGIN);
 }
 
 
