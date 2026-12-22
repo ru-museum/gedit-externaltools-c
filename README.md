@@ -30,3 +30,19 @@ gedit v51.1
 3. Menu（☰） ⇨ Tools ⇨ 外部ツールの管理  
 - 「外部ツールの管理」でツールを追加設定し、ショートカット・キーを紐付けます。  
 
+# Mason.build
+- `project` 名`gedit-c-exttools`は自由に変更可能です： 
+~~~
+project('gedit-c-exttools', 'c')
+~~~
+- 場合により`libpeas-1.0`が必要な時は以下にします：
+~~~
+peas_dep = dependency('libpeas-1.0')
+~~~
+- 通常 **`build`** 時は`prefix`を `.local` に指定します：
+~~~
+$ meson setup build --prefix=$HOME/.local
+$ ninja -C build install
+~~~
+`/.local/share/gedit/plugins` 以下にインストールされます。
+
