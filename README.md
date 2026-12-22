@@ -3,11 +3,16 @@ ExternalTools-Plugin written in C for gedit (v51 later)
 
 # 概要
 - これは **Python** 依存を除くという最新バージョンの方針により外された **External Tools** を **AI** を用いて **C 言語**により試作したものです。
-- 機能的に再現を努めていますが、以前のものとは一部異なる或いは欠ける所があります。
+- 主に機能的に旧版の再現を努めていますが、以前のものとは操作に一部異なる所があります。
 
-【注意】
+### 【注意】
 - このプラグインは **gedit v51.1** で動作確認していますが利用には十分留意して下さい。
 - 以前のバージョンでの確認は行っていません。
+
+- その他、以下を公開しています：  
+[**gedit-emb-terminal**](https://github.com/ru-museum/gedit-emb-terminal)  
+Embedded-Terminal-Plugin written in C for gedit ( v51 later )  
+//github.com/ru-museum/gedit-emb-terminal
 
 # 作業環境
 Debian 7.3.9-1 (2026-12-14) x86_64 GNU/Linux(sid)  
