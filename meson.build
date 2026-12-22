@@ -1,7 +1,6 @@
 project('gedit-c-exttools', 'c')
 
 gedit_dep = dependency('gedit')
-# peas_dep = dependency('libpeas-1.0')
 peas_dep = dependency('libpeas-2')
 amtk_dep = dependency('libgedit-amtk-5')
 peas_gtk_dep = dependency('libpeas-gtk-1.0')
@@ -16,4 +15,3 @@ shared_module('exttools',
 )
 
 install_data('exttools.plugin', install_dir: plugin_dir)
-
