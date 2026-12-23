@@ -33,17 +33,18 @@ meson 1.12.1
 参照：**(A) 添付script(Tex 用) の利用**
 
 # 自身によるコンパイル
-- ソースから自身でコンパイル出来ます。
-
+- `exttools.c` を修正したい、或いは自身でコンパイルする場合は以下の手順で出来ます：
 ## 必要なビルド用パッケージ（依存関係）
 - ビルドには以下の開発用ヘッダ（-dev / -devel）と `meson`（或いは `gcc`）が必要です。  
 • libgedit-tepl-dev / libgedit-gtksourceview-dev / libgedit-amtk-dev  
 • libpeas-dev  
 • libgtk-3-dev
-- コンパイラーによる容量差は以下の通りです：  
-`Meson.build`: 138.1 KiB  
-`gcc`: 80.2 KiB
+- コンパイラによる容量差は以下の通りです：
 
+| コンパイラ | 容量(KiB) |   
+| --- | --- |
+| `Meson.build` | 138.1 |   
+| `gcc` | 80.2 | 
 
 ## （A）Meson.build
 - `project` 名`gedit-c-exttools`は自由に変更可能です： 
