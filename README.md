@@ -174,7 +174,7 @@ $ cp libc-terminal.so c-terminal.plugin ~/.local/share/gedit/plugins/
 
 ## (A) 動作の確認
 1. 添付の `Hello` ファイルを `/.config/gedit/tools/` に保存します。
-2. `<Control>` + `<Shift>` + `H` を押しますと結果が `Tool Output` に表示されます。
+2. 任意のタブで `<Control>` + `<Shift>` + `H` を押しますと結果が `Tool Output` に表示されます。
 
 ## (B) 添付script(Tex 用) の利用 
 1. Menu（&#9776;） ⇨ `Tools` ⇨ `External Tools` ⇨ `Manage External Tools..` で管理画面を開きます。  
