@@ -1,0 +1,3 @@
+
+echo "Hello Gedit： Current file: $GEDIT_CURRENT_DOCUMENT_PATH"
+echo "File: $GEDIT_CURRENT_DOCUMENT_NAME (Line: $GEDIT_CURRENT_LINE_NUMBER)"
