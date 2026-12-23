@@ -5,7 +5,7 @@
 #  lualatex-build.sh *.tex
 ## 
 
-FILENAME="$1" # 引数から実行ファイル取得
+FILENAME="$GEDIT_CURRENT_DOCUMENT_NAME" # 実行ファイル取得
 LUA_CMD="lualatex -shell-escape"
 
 # 生成されるファイル
@@ -51,3 +51,4 @@ if [ -e $FILE_PDF ]; then
 fi
 
 exit 0
+
