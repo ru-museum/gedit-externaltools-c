@@ -168,7 +168,7 @@ $ cp libc-terminal.so c-terminal.plugin ~/.local/share/gedit/plugins/
       <td><b>Languages</b></td>
       <td>対象言語ID</td>
       <td>All documents</td>
-      <td>カンマ区切りで <i>c, cpp, python3</i> のように指定（空欄なら全<br>言語対象)。現在のドキュメントの GtkSourceLanguage ID <br>と一致しない場合は実行をスキップします。</td>
+      <td>カンマ区切りで <i>c, cpp, python3</i> のように指定（空欄なら全言語対象)。現在のドキュメントの GtkSourceLanguage ID と一致しない場合は実行をスキップします。</td>
     </tr>
   </tbody>
 </table>
