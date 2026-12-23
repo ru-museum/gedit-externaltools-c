@@ -71,7 +71,7 @@ $ gcc -shared -fPIC exttools.c $(pkg-config --cflags --libs gedit libpeas-2) -o 
   
 　システムにインストールします：
 ~~~
-$ cp libc-terminal.so c-terminal.plugin ~/.local/share/gedit/plugins/
+$ cp libexttools.so exttools.plugin ~/.local/share/gedit/plugins/
 ~~~
 
 # External Tools の使用方法
