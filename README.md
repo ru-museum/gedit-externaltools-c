@@ -195,8 +195,8 @@ $ cp libexttools.so exttools.plugin ~/.local/share/gedit/plugins/
 
 4. `Save Tool` で保存し管理画面を閉じます。  
 ※ 追加された `tools` は`/.config/gedit/tools/` に保存されます。
-5. 任意の `.tex` ファイルを開き、`<Alt>F5` を押すと `Bottom Pane` の `Tool Output` に 処理内容が表示され `PDF` が開かれます。
-※ `PDF` を開くには、`Viewer`（Atril）が必要です（変更可）。  
+5. 任意の `.tex` ファイルを開き、`<Alt>F5` を押すと `Bottom Pane` の `Tool Output` に 処理内容が表示され `PDF` が開かれます。  
+※ `PDF` を開くには、`PDFViewer`（Atril）が必要です（変更可）。  
 
 # 利用上の注意 
 - 利用に当たっては著作権に配慮し、以下の「**AI による概要**」を参考にして下さい。
