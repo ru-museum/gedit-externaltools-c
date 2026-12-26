@@ -201,9 +201,9 @@ $ cp libexttools.so exttools.plugin ~/.local/share/gedit/plugins/
 ※ 追加された `tools` は`/.config/gedit/tools/` に保存されます。
 5. 任意の `.tex` ファイルを開き、`<Alt>F5` を押すと `Bottom Pane` の `Tool Output` に 処理内容が表示され `PDF` が開かれます。  
 ※ `PDF` を開くには、`PDFViewer`（Atril）が必要です。  
-`PDFViewer` は以下で変更可能です：
+`PDFViewer` は以下で望みのものに変更可能です：
 ~~~
-   atril $FILE_PDF # atril 部分を望みのものに変更します。
+49行目：  atril $FILE_PDF   # atril 部分を変更
 ~~~
 
 # 利用上の注意 
