@@ -4,7 +4,10 @@ ExternalTools-Plugin written in C for gedit (v51 later)
 # 概要
 - これは **Python** 依存を除くという最新バージョンの方針により外された **External Tools** を **Google検索（AI）** を用いて **C 言語**により試作したものです。
 - 主に機能的に旧版の再現を努めていますが、以前のものとは操作に若干異なる場合があります。
-- `terminal` プラグイン用には以下を公開しています：  
+- その他のプラグインを公開しています：  
+[**gedit-snippets-c**](https://github.com/ru-museum/gedit-snippets-c/blob/main/README.md)  
+Snippets-Plugin written in C for gedit(v51 later)  
+//github.com/ru-museum/gedit-snippets-c  
 [**gedit-emb-terminal**](https://github.com/ru-museum/gedit-emb-terminal)  
 Embedded-Terminal-Plugin written in C for gedit ( v51 later )  
 //github.com/ru-museum/gedit-emb-terminal
@@ -178,6 +181,7 @@ $ cp libexttools.so exttools.plugin ~/.local/share/gedit/plugins/
 2. 任意のタブで `<Control>` + `<Shift>` + `H` を押しますと結果が `Tool Output` に表示されます。
 
 ## (B) 添付script(Tex 用) の利用 
+- 利用には `Tex` エンジンの `Lualatex` が必要です。
 1. Menu（&#9776;） ⇨ `Tools` ⇨ `External Tools` ⇨ `Manage External Tools..` で管理画面を開きます。  
 2. 画面左下 `+ New` ボタンで `Tool` を新規作成します。
 3. 各設定値を入力します：
@@ -225,12 +229,6 @@ Googleの検索やAI機能を使ってアプリ開発をする場合、既存の
 - 人間による確認と書き換え：AIの出力をそのまま使わず、構造や実装を自分で確認・修正し、独自の工夫を加えます。
 - 類似コードや素材のチェック：不自然なほど特徴的な処理や素材がないか確認し、必要に応じて検索などで類似物を調べます。
 - ライセンス・利用規約の確認：外部ライブラリや画像・音声などの素材を混ぜる場合は、それぞれのライセンス条件（商用可か、クレジット表記が必要かなど）を確認します。
-
-
-# TODO
-Snippets
-
-
 
 
 
