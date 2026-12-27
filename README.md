@@ -33,7 +33,7 @@ meson 1.12.1
 [レ] &nbsp;&nbsp;**C External Tools**
 3. `Menu`（&#9776;） ⇨ `Tools` ⇨ `External Tools` ⇨ `Manage External Tools..` で管理画面を開きます。  
 4. 「外部ツールの管理（Manage External Tools）」で `Tool` を追加設定し、`Shortcut`キーを紐付けます。  
-参照：**(A) 添付script(Tex 用) の利用**
+参照：**External Tools の使用方法**
 
 # 自身によるコンパイル
 - `exttools.c` を修正したい、或いは自身でコンパイルする場合は以下の手順で出来ます：
