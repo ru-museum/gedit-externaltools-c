@@ -181,7 +181,10 @@ $ cp libexttools.so exttools.plugin ~/.local/share/gedit/plugins/
 2. 任意のタブで `<Control>` + `<Shift>` + `H` を押しますと結果が `Tool Output` に表示されます。
 
 ## (B) 添付script(Tex 用) の利用 
-- 利用には `Tex` エンジンの `Lualatex` が必要です。
+- 利用には `Latex` 環境（`texlive`、エンジンの `lualatex`) が必要です。
+~~~
+# apt-get install texlive-luatex
+~~~
 1. Menu（&#9776;） ⇨ `Tools` ⇨ `External Tools` ⇨ `Manage External Tools..` で管理画面を開きます。  
 2. 画面左下 `+ New` ボタンで `Tool` を新規作成します。
 3. 各設定値を入力します：
