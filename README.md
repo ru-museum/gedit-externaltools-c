@@ -23,16 +23,18 @@ gcc (Debian 16.2.0-9) 16.2.0
 meson 1.12.1
 
 # 使用手順
-1. プラグインファイル`exttools.plugin`と`libexttools.so`を配置します：
+1. プラグインの配置：
 ~~~
 /.local/share/gedit/plugins/
                         ├── exttools.plugin
                         └── libexttools.so
 ~~~
-2. Menu（☰） ⇨ 設定（Preferences） ⇨ Plugins  
+2. プラグインの有効化：  
+ Menu（☰） ⇨ 設定（Preferences） ⇨ Plugins  
 [レ] &nbsp;&nbsp;**C External Tools**
-3. `Menu`（&#9776;） ⇨ `Tools` ⇨ `External Tools` ⇨ `Manage External Tools..` で管理画面を開きます。  
-4. 「外部ツールの管理（Manage External Tools）」で `Tool` を追加設定し、`Shortcut`キーを紐付けます。  
+3. 管理画面を開く：  
+`Menu`（&#9776;） ⇨ `Tools` ⇨ `External Tools` ⇨ `Manage External Tools..`  
+4. `Manage External Tools`（外部ツールの管理）で `Tool` を追加設定し、`Shortcut`キーを紐付けます。  
 参照：**External Tools の使用方法**
 
 # 自身によるコンパイル
