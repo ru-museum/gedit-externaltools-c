@@ -178,6 +178,30 @@ $ cp libexttools.so exttools.plugin ~/.local/share/gedit/plugins/
   </tbody>
 </table>
 
+## 環境変数
+- `ExternalTools` の使用法も含め以下を参照して下さい：   
+[**Apps/Gedit/Plugins/ExternalTools**](https://wiki.gnome.org/Apps/Gedit/Plugins/ExternalTools)  
+//wiki.gnome.org/Apps/Gedit/Plugins/ExternalTools
+- 使用出来る**環境変数**は以下のものがあります。
+
+| 環境変数名 | 値の取得内容 | 備考 |
+| --- | --- | --- | 
+| $GEDIT_CURRENT_DOCUMENT_PATH | 現在のファイルのフルパス | 未保存の場合は空 |
+| $GEDIT_CURRENT_DOCUMENT_DIR | 現在のファイルがあるディレクトリパス | 未保存の場合は空 |
+| $GEDIT_CURRENT_DOCUMENT_NAME | 現在のファイル名（拡張子付き） | | 
+| $GEDIT_CURRENT_DOCUMENT_URI | 現在のファイルのURI（file:///...） |  | 
+| $GEDIT_CURRENT_DOCUMENT_SCHEME | URIのスキーム（ローカルなら file）	| | 
+| $GEDIT_CURRENT_DOCUMENT_TYPE | ドキュメントのMIMEタイプ | 例: text/x-python|
+| $GEDIT_CURRENT_DOCUMENT_LANGUAGE | 構文強調の言語ID | 外部ツールで利用可|
+| $GEDIT_DOCUMENTS_PATH | 開いている全ファイルのパス（スペース区切り）	| | 
+| $GEDIT_DOCUMENTS_URI | 開いている全ファイルのURI（スペース区切り） | | 
+| $GEDIT_CURRENT_LINE | カーソルがある行のテキスト全体 | | 
+| $GEDIT_CURRENT_LINE_NUMBER | カーソルがある行番号	| | 
+| $GEDIT_CURRENT_WORD | カーソル位置にある単語	| | 
+| $GEDIT_SELECTED_TEXT | 現在選択されている文字列 | | 
+| $GEDIT_CWD | gedit の現在の作業ディレクトリ | 外部ツールで利用可|
+| $GEDIT_FILE_BROWSER_ROOT | ファイルブラウザパネルのルートディレクトリ | 外部ツール（gedit 3.9以降）|
+
 ## (A) 動作の確認
 1. 添付の `Hello` ファイルを `/.config/gedit/tools/` に保存します。
 2. 任意のタブで `<Control>` + `<Shift>` + `H` を押しますと結果が `Tool Output` に表示されます。
